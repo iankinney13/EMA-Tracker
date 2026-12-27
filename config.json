@@ -1,0 +1,9 @@
+{
+  "coins": ["BTC", "ETH", "ZEC", "HYPE", "LIGHTER", "VVV", "PUMP", "LINK", "UNI", "SOL", "XRP", "AAVE", "XLM", "VET", "GRT", "BEAM"],
+  "stake_usd": 100,
+  "fee_percent_per_side": 0.9,
+  "rules": {
+    "buy_min_percent_above_fast_line": 10,
+    "profit_lock_after_percent_gain": 50
+  }
+}

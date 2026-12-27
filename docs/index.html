@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EMA signal desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f2f4f8; --panel: #ffffff; --ink: #141925; --muted: #5a6477; --rule: #d9dfea; --wash: #e9edf4;
+  --fast: #257de0; --slow: #f47230;
+  --good: #0aac23; --bad: #dc3c3d; --warn: #fbb315; --focus: #257de0;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #0d1220; --panel: #151c2e; --ink: #e9edf5; --muted: #94a0b7; --rule: #27314a; --wash: #1c2540;
+    --fast: #338ced; --slow: #e76624; --focus: #6aabf1;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 400 15px/1.5 "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+main { max-width: 1080px; margin: 0 auto; padding: 28px 20px 64px; }
+h1, h2, .lead { font-family: "IBM Plex Sans Condensed", "IBM Plex Sans", system-ui, sans-serif; }
+h1 { font-size: 30px; line-height: 1.15; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+h2 { font-size: 20px; line-height: 1.25; font-weight: 600; margin: 0 0 12px; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+a { color: var(--focus); text-underline-offset: 2px; }
+a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
+.small { font-size: 13px; line-height: 1.45; }
+header.top { display: flex; flex-wrap: wrap; gap: 8px 32px; align-items: flex-end; justify-content: space-between; padding-bottom: 18px; border-bottom: 1px solid var(--rule); }
+header.top .when { text-align: right; }
+section { margin-top: 36px; }
+.banner { margin-top: 16px; padding: 12px 14px; border-left: 4px solid var(--warn); background: var(--panel); }
+
+/* what to do now */
+.now { list-style: none; margin: 0; padding: 0; }
+.now li { display: grid; grid-template-columns: 30px 1fr; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--rule); }
+.now li:first-child { padding-top: 4px; }
+.now .lead { font-size: 23px; line-height: 1.25; font-weight: 600; }
+.now .calm .lead { font-weight: 500; }
+.now svg { width: 26px; height: 26px; margin-top: 2px; }
+
+/* stat row */
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.stats div { padding: 14px 16px 14px 0; }
+.stats div + div { padding-left: 16px; border-left: 1px solid var(--rule); }
+.stats b { display: block; font: 600 26px/1.15 "IBM Plex Sans Condensed", "IBM Plex Sans", sans-serif; }
+
+/* watchlist */
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0 0 10px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.key { display: inline-block; }
+.key.price { width: 9px; height: 9px; border-radius: 50%; background: var(--ink); }
+.key.fast, .key.slow { width: 3px; height: 14px; border-radius: 2px; }
+.key.fast { background: var(--fast); } .key.slow { background: var(--slow); }
+.key.buy { width: 0; height: 14px; border-left: 2px dashed var(--muted); }
+table { width: 100%; border-collapse: collapse; background: var(--panel); }
+th { text-align: left; font-weight: 500; font-size: 13px; color: var(--muted); padding: 10px 12px; border-bottom: 1px solid var(--rule); }
+td { padding: 12px; border-bottom: 1px solid var(--rule); vertical-align: middle; }
+td.num, th.num { text-align: right; white-space: nowrap; }
+.coin { font: 600 17px/1.2 "IBM Plex Sans Condensed", "IBM Plex Sans", sans-serif; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px 3px 6px; border-radius: 999px; background: var(--wash); white-space: nowrap; font-size: 13px; font-weight: 500; }
+.pill svg { width: 15px; height: 15px; flex: none; }
+button.row { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+button.row:focus-visible, .tog:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
+button.row .chev { width: 12px; height: 12px; transition: transform .15s; color: var(--muted); }
+button.row[aria-expanded="true"] .chev { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { button.row .chev { transition: none; } }
+tr.detail td { background: var(--bg); padding: 16px 12px 20px; }
+.detail-grid { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 20px; align-items: start; }
+.facts { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 13px; }
+.facts dt { color: var(--muted); } .facts dd { margin: 0; text-align: right; }
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; height: auto; }
+.tip { position: absolute; top: 4px; pointer-events: none; background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 6px 9px; font-size: 12px; line-height: 1.5; white-space: nowrap; display: none; box-shadow: 0 2px 10px rgba(0,0,0,.12); }
+.tip i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+.ladder { display: block; width: 210px; height: 34px; }
+.pl { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.pl svg { width: 11px; height: 11px; }
+.rules { columns: 2 320px; column-gap: 40px; padding-left: 18px; margin: 0; }
+.rules li { margin-bottom: 6px; break-inside: avoid; }
+footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--rule); }
+
+@media (max-width: 760px) {
+  main { padding: 20px 14px 48px; }
+  h1 { font-size: 25px; }
+  header.top .when { text-align: left; }
+  .now .lead { font-size: 20px; }
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .stats div:nth-child(3) { padding-left: 0; border-left: 0; }
+  .stats div:nth-child(n+3) { border-top: 1px solid var(--rule); }
+  #watch thead { display: none; }
+  #watch tr.main { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "coin price" "status status" "watch watch" "ladder ladder"; gap: 6px 12px; padding: 14px 12px; border-bottom: 1px solid var(--rule); }
+  #watch tr.main td { padding: 0; border: 0; }
+  #watch td.c-coin { grid-area: coin; } #watch td.c-price { grid-area: price; text-align: right; font-weight: 500; }
+  #watch td.c-status { grid-area: status; } #watch td.c-watch { grid-area: watch; } #watch td.c-ladder { grid-area: ladder; }
+  #watch tr.detail { display: block; } #watch tr.detail td { display: block; }
+  .ladder { width: 100%; max-width: 320px; }
+  .detail-grid { grid-template-columns: 1fr; }
+  #paper table { display: block; overflow-x: auto; }
+  #paper td, #paper th { white-space: nowrap; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div>
+      <h1>EMA signal desk</h1>
+      <p class="muted" id="sub">Paper trading only. This page never places orders.</p>
+    </div>
+    <div class="when small">
+      <p id="updated">Loading the latest prices.</p>
+      <p class="muted" id="next"></p>
+    </div>
+  </header>
+  <div id="banner"></div>
+
+  <section aria-labelledby="h-now">
+    <h2 id="h-now">What to do now</h2>
+    <ul class="now" id="now"></ul>
+  </section>
+
+  <section aria-label="Summary">
+    <div class="stats" id="stats"></div>
+  </section>
+
+  <section id="watch" aria-labelledby="h-watch">
+    <h2 id="h-watch">Watchlist</h2>
+    <p class="small" id="edit" hidden style="margin:-6px 0 12px"><a id="edit-link" target="_blank" rel="noopener">Add or remove coins</a> <span class="muted">opens the coin list on GitHub. Changes show up after the next hourly run.</span></p>
+    <p class="legend small muted" aria-hidden="true">
+      <span><i class="key price"></i>Price</span>
+      <span><i class="key fast"></i>Fast line (1hr 200 EMA)</span>
+      <span><i class="key slow"></i>Slow line (4hr 200 EMA)</span>
+      <span><i class="key buy"></i>Buy level</span>
+    </p>
+    <table>
+      <thead><tr><th>Coin</th><th>Status</th><th class="num">Price</th><th>What to watch</th><th>Price against the lines</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </section>
+
+  <section id="paper" aria-labelledby="h-paper">
+    <h2 id="h-paper">Paper trades</h2>
+    <p id="paper-sum" class="muted" style="margin-bottom:10px"></p>
+    <table>
+      <thead><tr><th>Coin</th><th>Bought</th><th class="num">Buy price</th><th>Sold</th><th class="num">Sell price</th><th>Why it sold</th><th class="num">Result</th></tr></thead>
+      <tbody id="trades"></tbody>
+    </table>
+  </section>
+
+  <section aria-labelledby="h-rules">
+    <h2 id="h-rules">The rules this page follows</h2>
+    <ol class="rules" id="rules"></ol>
+  </section>
+
+  <footer class="small muted">
+    <p>Prices come from Coinbase once an hour, so signals appear a few minutes after a candle closes. Results shown are theoretical and include the fee on every buy and sell, but not the gap between the signal price and the price you would actually get. This is a record of a rule set being tested, not financial advice.</p>
+  </footer>
+</main>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const H = 3600;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const price = v => v == null ? "–" : v >= 1000 ? "$" + v.toLocaleString(undefined, { maximumFractionDigits: 0 })
+  : v >= 1 ? "$" + v.toFixed(2) : "$" + Number(v.toPrecision(4));
+const pct = (v, d = 1) => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(d) + "%";
+const usd = v => (v >= 0 ? "+$" : "−$") + Math.abs(v).toFixed(2);
+const clock = t => new Date(t * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+const day = t => new Date(t * 1000).toLocaleDateString([], { month: "short", day: "numeric" });
+const stamp = t => day(t) + ", " + clock(t);
+const ago = s => s < 90 ? "just now" : s < 5400 ? Math.round(s / 60) + " minutes ago" : s < 172800 ? Math.round(s / H) + " hours ago" : Math.round(s / 86400) + " days ago";
+
+const ICON = {
+  buy: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="var(--good)"/><path d="M12 6l5.5 6.5h-3.6V18h-3.8v-5.5H6.5z" fill="#fff"/></svg>',
+  sell: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="var(--bad)"/><path d="M12 18l-5.5-6.5h3.6V6h3.8v5.5h3.6z" fill="#fff"/></svg>',
+  hold: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="var(--good)" stroke-width="2.5"/><circle cx="12" cy="12" r="5" fill="var(--good)"/></svg>',
+  ready: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="var(--fast)" stroke-width="2.5"/><circle cx="12" cy="12" r="3" fill="var(--fast)"/></svg>',
+  rest: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="var(--muted)" stroke-width="2.5"/><path d="M9.5 8v8M14.5 8v8" stroke="var(--muted)" stroke-width="2.5" stroke-linecap="round"/></svg>',
+  wait: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="var(--muted)" stroke-width="2.5"/><path d="M7.5 12h9" stroke="var(--muted)" stroke-width="2.5" stroke-linecap="round"/></svg>',
+  warn: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5L23 21.5H1z" fill="var(--warn)"/><path d="M12 9v6M12 17.6v.4" stroke="#141925" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  calm: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="var(--muted)" stroke-width="2"/><path d="M12 6.5V12l3.5 2.5" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round"/></svg>',
+  up: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5l5 8H1z" fill="var(--good)"/></svg>',
+  down: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 10.5l-5-8h10z" fill="var(--bad)"/></svg>',
+  chev: '<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 1.5L8.5 6 4 10.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+};
+const STATUS = {
+  buy_signal: ["buy", "Buy signal"], sell_signal: ["sell", "Sell signal"], in_trade: ["hold", "In a trade"],
+  ready: ["ready", "Lines set, needs a strong close"], resting: ["rest", "Resting after profit lock"],
+  waiting: ["wait", "Fast line below slow"], warming: ["calm", "Collecting history"], error: ["warn", "No data"]
+};
+const ORDER = ["buy_signal", "sell_signal", "in_trade", "ready", "resting", "waiting", "warming", "error"];
+const open = new Set();
+let D = null;
+
+const next4h = now => Math.floor(now / (4 * H)) * 4 * H + 4 * H;
+const result = (buy, sell) => D.stake * (sell / buy * Math.pow(1 - D.fee_pct / 100, 2) - 1);
+const plHtml = (v, text) => `<span class="pl">${v >= 0 ? ICON.up : ICON.down}${text}</span>`;
+
+function watchText(c) {
+  const t = c.trade, sig = c.signal;
+  switch (c.status) {
+    case "buy_signal": return `A 4hr candle closed at ${price(sig.price)} at ${clock(sig.t)}, strong enough to buy. The paper trade fills at the next hour's opening price.`;
+    case "sell_signal": return `Sell signal at ${clock(sig.t)} (${esc(sig.reason)}). The paper trade closes at the next hour's opening price.`;
+    case "in_trade": {
+      const head = `${pct(t.result_pct)} since ${day(t.buy_t)}, bought at ${price(t.buy)}. `;
+      if (t.lock_armed) return head + `Profit lock is on: it sells on a 4hr close below ${price(c.sell_below)}.`;
+      const exit = c.up ? `No sell while the fast line stays above the slow line.` : `It sells on a 1hr close below ${price(c.sell_below)}.`;
+      return head + exit + ` Profit lock starts at ${price(t.lock_arms_at)}.`;
+    }
+    case "ready": return c.to_buy_pct <= 0
+      ? `Price is above the buy level of ${price(c.buy_above)}. It buys if the 4hr candle closing at ${clock(next4h(D.data_through))} holds above it.`
+      : `Buys on a 4hr close above ${price(c.buy_above)}. Price is ${c.to_buy_pct.toFixed(1)}% below that.`;
+    case "resting": return `Sold on the profit lock. It waits for the fast line to drop below the slow line and cross back up before buying again.`;
+    case "waiting": return `The fast line is ${Math.abs(c.gap_pct).toFixed(1)}% below the slow line. No buys until it crosses above.`;
+    case "warming": return `${c.bars_needed} more 4hr candles are needed before the slow line can be trusted.`;
+    default: return c.error === "not found on Coinbase" ? `Coinbase has no ${esc(c.coin)}-USD market. Check the ticker in config.json.` : `The last update failed: ${esc(c.error || "unknown error")}. It will try again next hour.`;
+  }
+}
+
+function ladder(c) {
+  if (c.price == null || c.fast == null || c.slow == null) return "";
+  const vals = [c.price, c.fast, c.slow]; const showBuy = c.status === "ready";
+  if (showBuy) vals.push(c.buy_above);
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  const mid = (lo + hi) / 2; if ((hi - lo) / mid < 0.02) { lo = mid * 0.99; hi = mid * 1.01; }
+  const pad = (hi - lo) * 0.12; lo -= pad; hi += pad;
+  const W = 210, x = v => 8 + (v - lo) / (hi - lo) * (W - 16);
+  let s = `<svg class="ladder" viewBox="0 0 ${W} 34" preserveAspectRatio="xMinYMid meet" role="img" aria-label="${esc(c.coin)}: price ${price(c.price)}, fast line ${price(c.fast)}, slow line ${price(c.slow)}${showBuy ? ", buy level " + price(c.buy_above) : ""}">`;
+  s += `<line x1="4" x2="${W - 4}" y1="20" y2="20" stroke="var(--rule)" stroke-width="2" stroke-linecap="round"/>`;
+  if (showBuy) {
+    s += `<rect x="${x(c.buy_above)}" y="13" width="${W - 4 - x(c.buy_above)}" height="14" fill="var(--good)" opacity=".16"/>`;
+    s += `<line x1="${x(c.buy_above)}" x2="${x(c.buy_above)}" y1="9" y2="31" stroke="var(--muted)" stroke-width="2" stroke-dasharray="3 3"><title>Buy level ${price(c.buy_above)}</title></line>`;
+  }
+  s += `<rect x="${x(c.slow) - 1.5}" y="11" width="3" height="18" rx="1.5" fill="var(--slow)"><title>Slow line ${price(c.slow)}</title></rect>`;
+  s += `<rect x="${x(c.fast) - 1.5}" y="11" width="3" height="18" rx="1.5" fill="var(--fast)"><title>Fast line ${price(c.fast)}</title></rect>`;
+  s += `<circle cx="${x(c.price)}" cy="20" r="5.5" fill="var(--ink)" stroke="var(--panel)" stroke-width="2"><title>Price ${price(c.price)}</title></circle>`;
+  return s + "</svg>";
+}
+
+function chart(c) {
+  const pts = c.chart || [];
+  if (pts.length < 8) return `<p class="muted small">The 30-day chart appears once there is enough history.</p>`;
+  const W = 720, Ht = 250, L = 8, R = 58, T = 14, B = 26;
+  const buy = c.status === "ready" ? c.buy_above : null;
+  let lo = Infinity, hi = -Infinity;
+  for (const p of pts) for (let k = 1; k < 4; k++) { lo = Math.min(lo, p[k]); hi = Math.max(hi, p[k]); }
+  if (buy) { lo = Math.min(lo, buy); hi = Math.max(hi, buy); }
+  const padY = (hi - lo) * 0.06 || hi * 0.01; lo -= padY; hi += padY;
+  const t0 = pts[0][0], t1 = pts[pts.length - 1][0];
+  const x = t => L + (t - t0) / (t1 - t0) * (W - L - R), y = v => T + (hi - v) / (hi - lo) * (Ht - T - B);
+  const path = k => pts.map((p, i) => (i ? "L" : "M") + x(p[0]).toFixed(1) + " " + y(p[k]).toFixed(1)).join("");
+  let s = `<svg viewBox="0 0 ${W} ${Ht}" role="img" aria-label="${esc(c.coin)} price with its fast and slow lines over the last 30 days">`;
+  for (let i = 0; i <= 3; i++) {
+    const v = lo + (hi - lo) * i / 3;
+    s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)" stroke-width="1"/>`;
+  }
+  for (let i = 0; i <= 3; i++) {
+    const t = t0 + (t1 - t0) * i / 3;
+    s += `<text x="${x(t)}" y="${Ht - 6}" font-size="12" fill="var(--muted)" text-anchor="${i === 0 ? "start" : i === 3 ? "end" : "middle"}">${day(t)}</text>`;
+  }
+  if (buy) s += `<line x1="${L}" x2="${W - R}" y1="${y(buy)}" y2="${y(buy)}" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+  s += `<path d="${path(3)}" fill="none" stroke="var(--slow)" stroke-width="2" stroke-linejoin="round"/>`;
+  s += `<path d="${path(2)}" fill="none" stroke="var(--fast)" stroke-width="2" stroke-linejoin="round"/>`;
+  s += `<path d="${path(1)}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>`;
+  for (let i = 0; i <= 3; i++) {
+    const v = lo + (hi - lo) * i / 3;
+    s += `<text x="${L + 2}" y="${y(v) - 4}" font-size="12" fill="var(--muted)" stroke="var(--bg)" stroke-width="4" paint-order="stroke" stroke-linejoin="round">${price(v)}</text>`;
+  }
+  const last = pts[pts.length - 1];
+  const labels = [["Price", y(last[1])], ["Fast", y(last[2])], ["Slow", y(last[3])]];
+  if (buy) labels.push(["Buy level", y(buy)]);
+  labels.sort((a, b) => a[1] - b[1]);
+  for (let i = 1; i < labels.length; i++) if (labels[i][1] - labels[i - 1][1] < 14) labels[i][1] = labels[i - 1][1] + 14;
+  const over = labels[labels.length - 1][1] - (Ht - B); if (over > 0) for (const l of labels) l[1] -= over;
+  for (const [name, yy] of labels) s += `<text x="${W - R + 6}" y="${yy + 4}" font-size="12" fill="var(--ink)">${name}</text>`;
+  s += `<line class="cross" y1="${T}" y2="${Ht - B}" stroke="var(--muted)" stroke-width="1" visibility="hidden"/>`;
+  s += `<rect class="hit" x="${L}" y="${T}" width="${W - L - R}" height="${Ht - T - B}" fill="transparent"/></svg><div class="tip"></div>`;
+  return s;
+}
+
+function wireChart(box, c) {
+  const svg = box.querySelector("svg"), hit = box.querySelector(".hit"), tip = box.querySelector(".tip"), cross = box.querySelector(".cross");
+  if (!hit) return;
+  const pts = c.chart, W = 720, L = 8, R = 58, t0 = pts[0][0], t1 = pts[pts.length - 1][0];
+  const move = e => {
+    const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W;
+    const t = t0 + (Math.min(Math.max(px, L), W - R) - L) / (W - L - R) * (t1 - t0);
+    let best = pts[0]; for (const p of pts) if (Math.abs(p[0] - t) < Math.abs(best[0] - t)) best = p;
+    const cx = L + (best[0] - t0) / (t1 - t0) * (W - L - R);
+    cross.setAttribute("x1", cx); cross.setAttribute("x2", cx); cross.setAttribute("visibility", "visible");
+    tip.innerHTML = `<b>${stamp(best[0])}</b><br><i style="background:var(--ink)"></i>Price ${price(best[1])}<br><i style="background:var(--fast)"></i>Fast line ${price(best[2])}<br><i style="background:var(--slow)"></i>Slow line ${price(best[3])}`;
+    tip.style.display = "block";
+    const left = cx / W * r.width; tip.style.left = (left > r.width / 2 ? left - tip.offsetWidth - 10 : left + 10) + "px";
+  };
+  hit.addEventListener("pointermove", move); hit.addEventListener("pointerdown", move);
+  hit.addEventListener("pointerleave", () => { tip.style.display = "none"; cross.setAttribute("visibility", "hidden"); });
+}
+
+function detail(c) {
+  const facts = [["Price", price(c.price)], ["Fast line", price(c.fast)], ["Slow line", price(c.slow)]];
+  if (c.gap_pct != null) facts.push(["Fast against slow", pct(c.gap_pct)]);
+  if (c.status === "ready") facts.push(["Buy level", price(c.buy_above)]);
+  if (c.trade) facts.push(["Bought", `${day(c.trade.buy_t)} at ${price(c.trade.buy)}`], ["Highest close since", price(c.trade.hi)], ["Profit lock", c.trade.lock_armed ? "On" : "Starts at " + price(c.trade.lock_arms_at)]);
+  const ev = (c.events || []).slice().reverse()[0];
+  if (ev) facts.push(["Last signal", `${ev.type === "BUY" ? "Buy" : "Sell"}, ${stamp(ev.t)}`]);
+  facts.push(["Prices through", stamp(c.last_t + H)]);
+  return `<div class="detail-grid"><div class="chart">${chart(c)}</div><dl class="facts">${facts.map(f => `<dt>${f[0]}</dt><dd>${f[1]}</dd>`).join("")}</dl></div>`;
+}
+
+function tick() {
+  const now = Date.now() / 1000, age = now - D.generated, n4 = next4h(now);
+  $("updated").textContent = `Prices through ${clock(D.data_through)}, checked ${ago(age)}.`;
+  $("next").textContent = `Next 4hr candle closes at ${clock(n4)}, in ${Math.floor((n4 - now) / H)}h ${Math.floor((n4 - now) % H / 60)}m.`;
+  $("banner").innerHTML = age > 2.5 * H ? `<p class="banner">This page last updated ${ago(age)}. The hourly job may be running late or may have stopped. Check the Actions tab of the repository on GitHub.</p>` : "";
+}
+
+function render() {
+  tick();
+  const n4 = next4h(Date.now() / 1000);
+
+  const coins = D.coins.slice().sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status)
+    || (a.status === "ready" ? a.to_buy_pct - b.to_buy_pct : a.status === "waiting" ? b.gap_pct - a.gap_pct : a.coin.localeCompare(b.coin)));
+
+  // what to do now
+  const items = [];
+  for (const c of coins) {
+    if (c.status === "buy_signal") items.push(["buy", `Buy ${c.coin}`, `Signal at ${stamp(c.signal.t)}: a 4hr candle closed at ${price(c.signal.price)}, at least ${D.strength_pct}% above the fast line.`]);
+    if (c.status === "sell_signal") items.push(["sell", `Sell ${c.coin}`, `Signal at ${stamp(c.signal.t)}: ${c.signal.reason}. It closed at ${price(c.signal.price)}.`]);
+  }
+  for (const c of coins) for (const e of c.events || []) {
+    if (e.t < D.data_through - 24 * H || (c.signal && c.signal.t === e.t)) continue;
+    const hrs = Math.max(1, Math.round((D.data_through - e.t) / H)), drift = (c.price / e.price - 1) * 100;
+    items.push([e.type === "BUY" ? "buy" : "sell", `${e.type === "BUY" ? "Buy" : "Sell"} signal on ${c.coin} ${hrs} hour${hrs === 1 ? "" : "s"} ago`, `It fired at ${stamp(e.t)} with price at ${price(e.price)} (${e.reason}). Price is now ${price(c.price)}, ${pct(drift)} from the signal. The paper trade is already filled.`, "calm"]);
+  }
+  for (const c of coins) if (c.status === "ready" && c.to_buy_pct <= 3)
+    items.push(["ready", c.to_buy_pct <= 0 ? `${c.coin} is above its buy level` : `${c.coin} is ${c.to_buy_pct.toFixed(1)}% from a buy`, `It buys if a 4hr candle closes above ${price(c.buy_above)}. The next one closes at ${clock(n4)}.`]);
+  if (!items.length) items.push(["calm", "Nothing to do right now", `No signals in the last 24 hours. The next 4hr candle closes at ${clock(n4)}.`]);
+  $("now").innerHTML = items.map(i => `<li class="${i[0] === "calm" || i[3] ? "calm" : ""}">${ICON[i[0]]}<div><p class="lead">${esc(i[1])}</p><p class="muted">${esc(i[2])}</p></div></li>`).join("");
+
+  // paper trades
+  const px = Object.fromEntries(D.coins.map(c => [c.coin, c.price]));
+  let closedN = 0, wins = 0, closedPl = 0, openN = 0, openPl = 0;
+  const led = D.ledger.slice().sort((a, b) => (a.status === "open" ? 0 : 1) - (b.status === "open" ? 0 : 1) || b.buy_sig_t - a.buy_sig_t);
+  const rows = led.map(x => {
+    const buy = x.buy ?? x.buy_sig_price, done = x.status === "closed";
+    const sell = done ? x.sell : (px[x.coin] ?? buy), r = result(buy, sell);
+    if (done) { closedN++; closedPl += r; if (r > 0) wins++; } else { openN++; openPl += r; }
+    return `<tr><td class="coin">${esc(x.coin)}</td><td>${stamp(x.buy_t ?? x.buy_sig_t)}${x.buy == null ? '<br><span class="muted small">filling at the next open</span>' : ""}</td><td class="num">${price(buy)}</td>`
+      + `<td>${done ? stamp(x.sell_t) : x.sell_sig_t ? "Sell signal, filling" : "Open"}</td><td class="num">${done ? price(x.sell) : "–"}</td><td>${done ? esc(x.reason) : "–"}</td>`
+      + `<td class="num">${plHtml(r, usd(r) + (done ? "" : " so far"))}</td></tr>`;
+  });
+  $("trades").innerHTML = rows.join("") || `<tr><td colspan="7" class="muted">No buy signals yet since tracking began on ${day(D.tracking_since)}. Only signals from then on are recorded, so past winners cannot pad the results.</td></tr>`;
+  $("paper-sum").textContent = `$${D.stake} goes into each buy signal, with a ${D.fee_pct}% fee on every buy and sell. Tracking began ${day(D.tracking_since)}.`;
+
+  // stat row
+  const inTrade = D.coins.filter(c => c.trade).length, ready = D.coins.filter(c => c.status === "ready").length;
+  $("stats").innerHTML = `<div><b>${inTrade} of ${D.coins.length}</b><span class="muted small">coins in a trade</span></div>`
+    + `<div><b>${ready}</b><span class="muted small">with lines set, waiting for a strong close</span></div>`
+    + `<div><b>${plHtml(closedPl, usd(closedPl))}</b><span class="muted small">from ${closedN} closed paper trade${closedN === 1 ? "" : "s"}${closedN ? `, ${wins} won` : ""}</span></div>`
+    + `<div><b>${plHtml(openPl, usd(openPl))}</b><span class="muted small">on ${openN} open paper trade${openN === 1 ? "" : "s"}</span></div>`;
+
+  // watchlist
+  $("rows").innerHTML = coins.map(c => {
+    const [ic, label] = STATUS[c.status] || STATUS.error, isOpen = open.has(c.coin);
+    return `<tr class="main"><td class="c-coin"><button class="row" aria-expanded="${isOpen}" data-coin="${esc(c.coin)}">${ICON.chev}<span class="coin">${esc(c.coin)}</span></button></td>`
+      + `<td class="c-status"><span class="pill">${ICON[ic]}${label}</span></td><td class="num c-price">${price(c.price)}</td>`
+      + `<td class="c-watch">${watchText(c)}${c.stale ? ' <span class="muted">Last update failed, showing earlier prices.</span>' : ""}</td><td class="c-ladder">${ladder(c)}</td></tr>`
+      + (isOpen ? `<tr class="detail" data-for="${esc(c.coin)}"><td colspan="5">${detail(c)}</td></tr>` : "");
+  }).join("");
+  for (const tr of document.querySelectorAll("tr.detail")) wireChart(tr.querySelector(".chart"), D.coins.find(c => c.coin === tr.dataset.for));
+
+  $("rules").innerHTML = [
+    `The fast line is the 200 EMA of 1-hour closes. The slow line is the 200 EMA of 4-hour closes.`,
+    `Buy when a 4hr candle closes above both lines, the fast line is above the slow line, and the close is at least ${D.strength_pct}% above the fast line.`,
+    `Sell when a 1hr candle closes below both lines and the fast line is below the slow line.`,
+    `Profit lock: once a trade has been up ${D.lock_pct}%, sell on the first 4hr close below both lines, then wait for the fast line to cross back above the slow line before buying again.`
+  ].map(r => `<li>${r}</li>`).join("");
+}
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("button.row"); if (!b || !D) return;
+  open.has(b.dataset.coin) ? open.delete(b.dataset.coin) : open.add(b.dataset.coin);
+  render();
+  const again = document.querySelector(`button.row[data-coin="${CSS.escape(b.dataset.coin)}"]`); if (again) again.focus();
+});
+
+async function load() {
+  try {
+    const r = await fetch("data.json?" + Date.now(), { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    D = await r.json(); render();
+  } catch (err) {
+    if (!D) {
+      $("updated").textContent = "No data yet.";
+      $("now").innerHTML = `<li class="calm">${ICON.calm}<div><p class="lead">The tracker has not run yet</p><p class="muted">On GitHub, open the Actions tab of this repository, choose "EMA tracker" and press "Run workflow". The first run takes about ten minutes, then reload this page.</p></div></li>`;
+    }
+  }
+}
+// on GitHub Pages the address is USERNAME.github.io/REPOSITORY, which tells us where the coin list lives
+if (location.hostname.endsWith(".github.io")) {
+  const owner = location.hostname.split(".")[0], repo = location.pathname.split("/").filter(Boolean)[0];
+  if (repo) { $("edit-link").href = `https://github.com/${owner}/${repo}/edit/main/config.json`; $("edit").hidden = false; }
+}
+load();
+setInterval(load, 5 * 60 * 1000);
+setInterval(() => { if (D) tick(); }, 60 * 1000);
+</script>
+</body>
+</html>
