@@ -1,0 +1,61 @@
+name: EMA tracker
+
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: ema-tracker
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Get the files
+        uses: actions/checkout@v6
+
+      - name: Download new prices and apply the rules
+        run: python3 tracker/update.py
+
+      - name: Save what the tracker needs to remember
+        run: |
+          git config user.name "ema-tracker"
+          git config user.email "ema-tracker@users.noreply.github.com"
+          git add data
+          if ! git diff --cached --quiet; then
+            git commit -q -m "Update $(date -u +%Y-%m-%dT%H:%MZ)"
+            git pull -q --rebase
+            git push -q
+          fi
+
+      - name: Send an alert if there is a new signal
+        if: hashFiles('alert_title.txt') != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh issue create --title "$(cat alert_title.txt)" --body-file alert_body.md --assignee "${{ github.repository_owner }}"
+
+      - name: Prepare the dashboard page
+        uses: actions/configure-pages@v5
+
+      - name: Package the dashboard page
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: docs
+
+      - name: Publish the dashboard page
+        id: deployment
+        uses: actions/deploy-pages@v4
