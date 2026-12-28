@@ -1,5 +1,5 @@
 {
-  "coins": ["BTC", "ETH", "ZEC", "HYPE", "LIGHTER", "VVV", "PUMP", "LINK", "UNI", "SOL", "XRP", "XLM"],
+  "coins": ["BTC", "ETH", "ZEC", "HYPE", "LIGHTER", "VVV", "PUMP", "LINK", "UNI", "SOL", "XRP", "XLM", "XMR", "NEAR", "ENA", "HBAR"],
   "stake_usd": 100,
   "fee_percent_per_side": 0.9,
   "rules": {
