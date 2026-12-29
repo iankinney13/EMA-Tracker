@@ -2,7 +2,7 @@ name: EMA tracker
 
 on:
   schedule:
-    - cron: "7 * * * *"
+    - cron: "1 * * * *"
   workflow_dispatch:
 
 permissions:
