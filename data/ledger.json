@@ -1,3 +1,17 @@
 {
- "trades": []
+ "trades": [
+  {
+   "coin": "ZEC",
+   "status": "open",
+   "buy_sig_t": 1798603200,
+   "buy_sig_price": 871.3,
+   "buy_t": null,
+   "buy": null,
+   "sell_sig_t": null,
+   "sell_sig_price": null,
+   "sell_t": null,
+   "sell": null,
+   "reason": null
+  }
+ ]
 }
