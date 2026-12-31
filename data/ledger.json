@@ -12,6 +12,19 @@
    "sell_t": null,
    "sell": null,
    "reason": null
+  },
+  {
+   "coin": "UNI",
+   "status": "open",
+   "buy_sig_t": 1798689600,
+   "buy_sig_price": 5.0213,
+   "buy_t": null,
+   "buy": null,
+   "sell_sig_t": null,
+   "sell_sig_price": null,
+   "sell_t": null,
+   "sell": null,
+   "reason": null
   }
  ]
 }
